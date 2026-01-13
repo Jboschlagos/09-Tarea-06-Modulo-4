@@ -1,29 +1,45 @@
 <!DOCTYPE html>
 <html lang="es">
-
 <head>
-    <meta charset="UTF-8">
-    <title>Rick and Morty API</title>
-    <link rel="stylesheet" href="./assets/css/style.css">
+  <meta charset="UTF-8">
+  <title>Rick and Morty Explorer</title>
+  <link rel="stylesheet" href="./assets/css/style.css">
 </head>
-
 <body>
 
-    <h1>Rick and Morty API</h1>
+<header>
+  <h1>Rick and Morty Explorer</h1>
+  <p>Explorador de personajes</p>
+</header>
 
-    <div class="buttons">
-        <button id="btnListar">Listar personajes</button>
-        <button id="btnAgrupar">Agrupar por especie</button>
-        <button id="btnFicha">Mostrar ficha (Rick)</button>
-    </div>
-    <div class="selector">
-        <input type="number" id="inputId" placeholder="ID del personaje">
-        <button id="btnBuscar">Buscar personaje</button>
-    </div>
+<main>
+  <div class="top-bar">
+    <input type="text" id="searchInput" placeholder="Buscar por nombre">
+    <select id="speciesFilter">
+      <option value="">Todas las especies</option>
+    </select>
+  </div>
 
-    <div id="resultado"></div>
+  <div class="controls">
+    <button id="btnPrev" disabled>← Anterior</button>
+    <button id="btnNext">Siguiente →</button>
+  </div>
 
-    <script src="./assets/js/app.js"></script>
+  <section id="cards" class="cards-container"></section>
+</main>
+
+<footer>
+  <small>Datos desde Rick and Morty API</small>
+</footer>
+
+<!-- MODAL -->
+<div id="modal" class="modal hidden">
+  <div class="modal-content">
+    <button id="closeModal">✕</button>
+    <div id="modalBody"></div>
+  </div>
+</div>
+
+<script src="./assets/js/app.js"></script>
 </body>
-
 </html>

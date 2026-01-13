@@ -1,100 +1,103 @@
-const API_URL = "https://rickandmortyapi.com/api/character/1,2,3,4,5,6,7,8,9,10";
+let currentUrl = "https://rickandmortyapi.com/api/character";
+let nextUrl = null;
+let prevUrl = null;
+let allCharacters = [];
+let favorites = JSON.parse(localStorage.getItem("favorites")) || [];
 
-let personajes = null; // memoria local (optimización)
-const resultado = document.getElementById("resultado");
+const cards = document.getElementById("cards");
+const btnNext = document.getElementById("btnNext");
+const btnPrev = document.getElementById("btnPrev");
+const searchInput = document.getElementById("searchInput");
+const speciesFilter = document.getElementById("speciesFilter");
 
-// Función que obtiene datos SOLO una vez
-function obtenerPersonajes() {
-  if (personajes) {
-    return Promise.resolve(personajes);
-  }
+const modal = document.getElementById("modal");
+const modalBody = document.getElementById("modalBody");
+const closeModal = document.getElementById("closeModal");
 
-  return fetch(API_URL)
-    .then(res => res.json())
-    .then(data => {
-      personajes = data;
-      return personajes;
-    });
+async function loadCharacters(url) {
+  const res = await fetch(url);
+  const data = await res.json();
+
+  nextUrl = data.info.next;
+  prevUrl = data.info.prev;
+
+  btnNext.disabled = !nextUrl;
+  btnPrev.disabled = !prevUrl;
+
+  allCharacters = data.results;
+  fillSpeciesFilter(allCharacters);
+  renderCards(allCharacters);
 }
 
-// 1. Listar personajes
-document.getElementById("btnListar").addEventListener("click", () => {
-  obtenerPersonajes().then(data => {
-    resultado.innerHTML = "";
-
-    data.forEach(p => {
-      resultado.innerHTML += `
-        <div class="card">
-          ID: ${p.id}<br>
-          Nombre: ${p.name}<br>
-          Especie: ${p.species}
-        </div>
-      `;
-    });
+function fillSpeciesFilter(chars) {
+  const species = [...new Set(chars.map(c => c.species))];
+  speciesFilter.innerHTML = `<option value="">Todas las especies</option>`;
+  species.forEach(s => {
+    speciesFilter.innerHTML += `<option value="${s}">${s}</option>`;
   });
-});
+}
 
-// 2. Agrupar por especie
-document.getElementById("btnAgrupar").addEventListener("click", () => {
-  obtenerPersonajes().then(data => {
-    resultado.innerHTML = "";
-
-    const agrupados = data.reduce((acc, p) => {
-      if (!acc[p.species]) {
-        acc[p.species] = [];
-      }
-      acc[p.species].push(p);
-      return acc;
-    }, {});
-
-    Object.keys(agrupados).sort().forEach(especie => {
-      resultado.innerHTML += `<h3>${especie}</h3>`;
-      agrupados[especie].forEach(p => {
-        resultado.innerHTML += `- ${p.name} (ID: ${p.id})<br>`;
-      });
-    });
-  });
-});
-
-// 3. Ficha individual (Rick Sanchez)
-document.getElementById("btnFicha").addEventListener("click", () => {
-  obtenerPersonajes().then(data => {
-    const rick = data.find(p => p.id === 1);
-
-    resultado.innerHTML = `
-      <div class="card">
-        <h2>${rick.name}</h2>
-        ID: ${rick.id}<br>
-        Especie: ${rick.species}<br><br>
-        <img src="${rick.image}" alt="${rick.name}">
+function renderCards(list) {
+  cards.innerHTML = "";
+  list.forEach(c => {
+    const isFav = favorites.includes(c.id);
+    const card = document.createElement("div");
+    card.className = "card";
+    card.innerHTML = `
+      <div class="card-id">#${c.id}</div>
+      <div class="favorite">${isFav ? "★" : "☆"}</div>
+      <img src="${c.image}">
+      <div class="card-body">
+        <h3>${c.name}</h3>
+        <p>${c.species}</p>
       </div>
     `;
+
+    card.querySelector(".favorite").onclick = e => {
+      e.stopPropagation();
+      toggleFavorite(c.id);
+    };
+
+    card.onclick = () => openModal(c);
+    cards.appendChild(card);
   });
-});
+}
 
-document.getElementById("btnBuscar").addEventListener("click", () => {
-  const id = Number(document.getElementById("inputId").value);
+function toggleFavorite(id) {
+  favorites = favorites.includes(id)
+    ? favorites.filter(f => f !== id)
+    : [...favorites, id];
 
-  if (!id) {
-    resultado.innerHTML = "Ingresa un ID válido";
-    return;
-  }
+  localStorage.setItem("favorites", JSON.stringify(favorites));
+  renderCards(filterCharacters());
+}
 
-  obtenerPersonajes().then(data => {
-    const personaje = data.find(p => p.id === id);
+function filterCharacters() {
+  return allCharacters.filter(c =>
+    c.name.toLowerCase().includes(searchInput.value.toLowerCase()) &&
+    (speciesFilter.value === "" || c.species === speciesFilter.value)
+  );
+}
 
-    if (!personaje) {
-      resultado.innerHTML = "Personaje no encontrado";
-      return;
-    }
+searchInput.addEventListener("input", () => renderCards(filterCharacters()));
+speciesFilter.addEventListener("change", () => renderCards(filterCharacters()));
 
-    resultado.innerHTML = `
-      <div class="card">
-        <h2>${personaje.name}</h2>
-        ID: ${personaje.id}<br>
-        Especie: ${personaje.species}<br><br>
-        <img src="${personaje.image}" alt="${personaje.name}">
-      </div>
-    `;
-  });
-});
+btnNext.onclick = () => loadCharacters(nextUrl);
+btnPrev.onclick = () => loadCharacters(prevUrl);
+
+function openModal(c) {
+  modalBody.innerHTML = `
+    <img src="${c.image}">
+    <h2>${c.name}</h2>
+    <p><strong>Especie:</strong> ${c.species}</p>
+    <p><strong>Estado:</strong> ${c.status}</p>
+    <p><strong>Origen:</strong> ${c.origin.name}</p>
+    <p><strong>Género:</strong> ${c.gender}</p>
+  `;
+  modal.classList.remove("hidden");
+}
+
+closeModal.onclick = () => modal.classList.add("hidden");
+modal.onclick = e => e.target === modal && modal.classList.add("hidden");
+
+loadCharacters(currentUrl);
